@@ -32,6 +32,7 @@ import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 import org.schabi.newpipe.ktx.hasAssignableCause
+import org.schabi.newpipe.mypipe.UsageWindowEnforcer
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
 import org.schabi.newpipe.util.Localization
@@ -84,6 +85,9 @@ open class App :
             Log.i(TAG, "This is a phoenix process! Aborting initialization of App[onCreate]")
             return
         }
+
+        // MyPipe: only allow usage within the daily usage window
+        UsageWindowEnforcer.start(this)
 
         // check if the last used preference version is set
         // to determine whether this is the first app run

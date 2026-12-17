@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mypipe_lock_message">MyPipe ist nur täglich von %1$s bis %2$s Uhr nutzbar.</string>
+    <string name="mypipe_lock_next_opening">Nächste Öffnung: %1$s</string>
+</resources>

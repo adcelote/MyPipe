@@ -36,6 +36,8 @@ import androidx.media.MediaBrowserServiceCompat;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 
 import org.schabi.newpipe.ktx.BundleKt;
+import org.schabi.newpipe.mypipe.UsageWindow;
+import org.schabi.newpipe.mypipe.UsageWindowEnforcer;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserImpl;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
 import org.schabi.newpipe.player.mediasession.MediaSessionPlayerUi;
@@ -81,6 +83,13 @@ public final class PlayerService extends MediaBrowserServiceCompat {
     @Nullable
     private Consumer<Player> onPlayerStartedOrStopped = null;
 
+    // MyPipe: stops the player as soon as the usage window closes
+    private final Runnable usageWindowClosedListener = () -> {
+        if (player != null) {
+            destroyPlayerAndStopService();
+        }
+    };
+
 
     //region Service lifecycle
     @Override
@@ -112,6 +121,9 @@ public final class PlayerService extends MediaBrowserServiceCompat {
         );
         sessionConnector.setPlaybackPreparer(mediaBrowserPlaybackPreparer);
 
+        // MyPipe: stop any playback (also background and popup) when the usage window closes
+        UsageWindowEnforcer.addLockListener(usageWindowClosedListener);
+
         // Note: you might be tempted to create the player instance and call startForeground here,
         // but be aware that the Android system might start the service just to perform media
         // queries. In those cases creating a player instance is a waste of resources, and calling
@@ -127,6 +139,13 @@ public final class PlayerService extends MediaBrowserServiceCompat {
             Log.d(TAG, "onStartCommand() called with: intent = [" + intent
                     + "], extras = [" + BundleKt.toDebugString(intent.getExtras())
                     + "], flags = [" + flags + "], startId = [" + startId + "]");
+        }
+
+        // MyPipe: never start playback outside of the usage window
+        if (!UsageWindow.isOpen(this)) {
+            NotificationUtil.startForegroundWithDummyNotification(this);
+            destroyPlayerAndStopService();
+            return START_NOT_STICKY;
         }
 
         // All internal NewPipe intents used to interact with the player, that are sent to the
@@ -210,6 +229,7 @@ public final class PlayerService extends MediaBrowserServiceCompat {
         }
         super.onDestroy();
 
+        UsageWindowEnforcer.removeLockListener(usageWindowClosedListener);
         cleanup();
 
         mediaBrowserPlaybackPreparer.dispose();
