@@ -19,8 +19,8 @@ import java.util.stream.Collectors;
 public final class TabsJsonHelper {
     private static final String JSON_TABS_ARRAY_KEY = "tabs";
 
+    // MyPipe: no kiosk (Trending / Popular / Live) tabs at all
     private static final List<Tab> FALLBACK_INITIAL_TABS_LIST = List.of(
-            Tab.Type.DEFAULT_KIOSK.getTab(),
             Tab.Type.FEED.getTab(),
             Tab.Type.SUBSCRIPTIONS.getTab(),
             Tab.Type.BOOKMARKS.getTab());
@@ -58,6 +58,7 @@ public final class TabsJsonHelper {
             final var returnTabs = tabsArray.streamAsJsonObjects()
                     .map(Tab::from)
                     .filter(Objects::nonNull)
+                    .filter(tab -> !isKioskTab(tab))
                     .collect(Collectors.toUnmodifiableList());
 
             return returnTabs.isEmpty() ? getDefaultTabs() : returnTabs;
@@ -86,6 +87,19 @@ public final class TabsJsonHelper {
 
         jsonWriter.end();
         return jsonWriter.done();
+    }
+
+    /**
+     * MyPipe removes the kiosk sections (Trending, Popular, Live, ...) completely, so tabs
+     * of these types that might still be stored in old preferences or imported backups are
+     * dropped when reading.
+     *
+     * @param tab the tab to check
+     * @return whether the tab shows a kiosk
+     */
+    public static boolean isKioskTab(final Tab tab) {
+        final int id = tab.getTabId();
+        return id == Tab.Type.KIOSK.getTabId() || id == Tab.Type.DEFAULT_KIOSK.getTabId();
     }
 
     public static List<Tab> getDefaultTabs() {

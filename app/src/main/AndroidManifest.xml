@@ -125,6 +125,14 @@
             android:label="@string/general_error"
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!-- MyPipe: shown outside of the allowed usage window -->
+        <activity
+            android:name=".mypipe.LockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="@string/app_name"
+            android:theme="@style/DarkTheme" />
+
         <activity
             android:name=".error.ErrorActivity"
             android:exported="false" />
@@ -407,10 +415,5 @@
         <meta-data
             android:name="com.samsung.android.multidisplay.keep_process_alive"
             android:value="true" />
-        <!-- Android Auto -->
-        <meta-data android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"
-            android:resource="@mipmap/ic_launcher" />
     </application>
 </manifest>

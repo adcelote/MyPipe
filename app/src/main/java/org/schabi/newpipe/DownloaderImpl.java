@@ -11,6 +11,7 @@ import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
+import org.schabi.newpipe.mypipe.TrustedClock;
 import org.schabi.newpipe.util.InfoCache;
 
 import java.io.IOException;
@@ -166,6 +167,9 @@ public final class DownloaderImpl extends Downloader {
         try (
                 okhttp3.Response response = client.newCall(requestBuilder.build()).execute()
         ) {
+            // MyPipe: remember the server time, see TrustedClock
+            TrustedClock.onNetworkResponse(response.headers().getDate("Date"));
+
             if (response.code() == 429) {
                 throw new ReCaptchaException("reCaptcha Challenge requested", url);
             }
