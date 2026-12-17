@@ -1,7 +1,11 @@
 name: "Build signed MyPipe APK"
 
 # Builds a release APK signed with your own key, so that every build can be
-# installed as an update over the previous one (same signature).
+# installed as an update over the previous one (same signature), and publishes
+# it as a GitHub release (usable with e.g. Obtainium).
+#
+# Every build gets an increasing versionCode (2000 + run number) and a version
+# name like "0.29.3-mypipe.5", so update checkers see each build as newer.
 #
 # Required repository secrets (Settings > Secrets and variables > Actions):
 #   MYPIPE_KEYSTORE_BASE64   base64 of the keystore file (base64 -w0 mypipe.jks)
@@ -16,7 +20,11 @@ on:
       - dev
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: mypipe-release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -31,7 +39,10 @@ jobs:
           cache: 'gradle'
 
       - name: "Build unsigned release APK"
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          ./gradlew assembleRelease --stacktrace \
+            -DversionCodeOverride=$((2000 + GITHUB_RUN_NUMBER)) \
+            -DversionNameSuffix="-mypipe.$GITHUB_RUN_NUMBER"
 
       - name: "Sign APK"
         env:
@@ -59,9 +70,20 @@ jobs:
             "$RUNNER_TEMP/aligned.apk"
           "$BUILD_TOOLS/apksigner" verify --print-certs "signed/MyPipe_v$VERSION_NAME.apk"
           rm -f "$RUNNER_TEMP/mypipe.jks"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
 
       - name: "Upload APK"
         uses: actions/upload-artifact@v7
         with:
           name: mypipe-signed
           path: signed/*.apk
+
+      - name: "Publish GitHub release"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION_NAME" signed/*.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "MyPipe $VERSION_NAME" \
+            --notes "Automatisch gebaut aus ${GITHUB_SHA::7} (Lauf $GITHUB_RUN_NUMBER)."
